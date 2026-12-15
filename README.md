@@ -12,7 +12,7 @@ For years, password policies demanded a mix of capitals, numbers and symbols.
 People responded with predictable patterns such as `Password2026!`, which
 meets those rules and is easy to guess.
 
-NIST's current guidance (SP 800-63B-4, July 2025) takes the opposite
+NIST's current guidance (SP 800-63B-4) takes the opposite
 approach: require length, allow any characters, and reject passwords that are
 known to be weak or leaked. This tool applies those checks to one password,
 and can show the old rules next to them.
