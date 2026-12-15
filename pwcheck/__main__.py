@@ -4,9 +4,11 @@ import argparse
 import sys
 
 from pwcheck.entry import EntryError, read_password
+from pwcheck.report import Check, Status, format_report, overall
+from pwcheck.rules import check_length
 
+EXIT_CODES = {"pass": 0, "fail": 1, "incomplete": 3}
 EXIT_USAGE = 2
-EXIT_INCOMPLETE = 3
 
 
 class SafeParser(argparse.ArgumentParser):
@@ -22,25 +24,41 @@ class SafeParser(argparse.ArgumentParser):
 
 
 def build_parser() -> SafeParser:
-    return SafeParser(
+    parser = SafeParser(
         prog="pwcheck",
         description="Check a password. You will be asked to type it.",
     )
+    parser.add_argument(
+        "--mfa",
+        action="store_true",
+        help="the password is only used together with a second login factor",
+    )
+    return parser
+
+
+def run_checks(password: str, mfa: bool) -> list[Check]:
+    return [
+        check_length(password, mfa),
+        # Listed as not checked so the tool cannot report a pass too early.
+        Check("Blocklist", Status.NOT_CHECKED, "not built yet."),
+        Check("Breach", Status.NOT_CHECKED, "not built yet."),
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
-    build_parser().parse_args(argv)
+    args = build_parser().parse_args(argv)
     try:
-        read_password()
+        password = read_password()
     except EntryError as error:
-        print(f"Incomplete: {error}")
-        return EXIT_INCOMPLETE
+        print(f"Result: INCOMPLETE\n{error}")
+        return EXIT_CODES["incomplete"]
     except (KeyboardInterrupt, EOFError):
-        print("\nIncomplete: entry cancelled.")
-        return EXIT_INCOMPLETE
+        print("\nResult: INCOMPLETE\nEntry cancelled.")
+        return EXIT_CODES["incomplete"]
 
-    print("Incomplete: password received, but no checks exist yet.")
-    return EXIT_INCOMPLETE
+    checks = run_checks(password, args.mfa)
+    print(format_report(checks))
+    return EXIT_CODES[overall(checks)]
 
 
 if __name__ == "__main__":
