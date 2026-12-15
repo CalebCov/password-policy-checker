@@ -142,7 +142,7 @@ passwords). Read the
   and password-manager support.
 - **A pass is not proof of strength.** A password missing from breach data may
   still be guessable.
-- **The local list is tiny** (about 30 entries). The breach check covers far
+- **The local list is limited** (about 30 entries). The breach check covers far
   more, but only when the service is reachable.
 - **It does not catch** passwords built from personal details (birthdays,
   pet names), general letter-for-symbol swaps, keyboard patterns beyond the
