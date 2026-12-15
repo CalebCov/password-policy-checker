@@ -6,6 +6,7 @@ import sys
 from pwcheck.blocklist import check_blocklist
 from pwcheck.breach import check_breach
 from pwcheck.entry import EntryError, read_password
+from pwcheck.legacy import format_comparison
 from pwcheck.report import Check, Status, format_report, overall
 from pwcheck.rules import check_length
 
@@ -37,6 +38,11 @@ def build_parser() -> SafeParser:
     )
     parser.add_argument("--service", default="", help="name of the site or app")
     parser.add_argument("--username", default="", help="your login name there")
+    parser.add_argument(
+        "--compare",
+        action="store_true",
+        help="also show the old-style rules, for demonstration only",
+    )
     return parser
 
 
@@ -67,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
 
     checks = run_checks(password, args.mfa, args.service, args.username)
     print(format_report(checks))
+    if args.compare:
+        print(format_comparison(password, overall(checks)))
     return EXIT_CODES[overall(checks)]
 
 
