@@ -1,0 +1,15 @@
+# Python cache files
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Local files that must never be published
+.env
+*.log
+
+# Editor and Windows files
+.vscode/
+Thumbs.db
