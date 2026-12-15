@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from pwcheck.blocklist import check_blocklist
 from pwcheck.entry import EntryError, read_password
 from pwcheck.report import Check, Status, format_report, overall
 from pwcheck.rules import check_length
@@ -33,14 +34,16 @@ def build_parser() -> SafeParser:
         action="store_true",
         help="the password is only used together with a second login factor",
     )
+    parser.add_argument("--service", default="", help="name of the site or app")
+    parser.add_argument("--username", default="", help="your login name there")
     return parser
 
 
-def run_checks(password: str, mfa: bool) -> list[Check]:
+def run_checks(password: str, mfa: bool, service: str, username: str) -> list[Check]:
     return [
         check_length(password, mfa),
+        check_blocklist(password, service, username),
         # Listed as not checked so the tool cannot report a pass too early.
-        Check("Blocklist", Status.NOT_CHECKED, "not built yet."),
         Check("Breach", Status.NOT_CHECKED, "not built yet."),
     ]
 
@@ -56,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\nResult: INCOMPLETE\nEntry cancelled.")
         return EXIT_CODES["incomplete"]
 
-    checks = run_checks(password, args.mfa)
+    checks = run_checks(password, args.mfa, args.service, args.username)
     print(format_report(checks))
     return EXIT_CODES[overall(checks)]
 
