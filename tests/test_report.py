@@ -28,16 +28,28 @@ class OverallTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
-    def run_with(self, password):
+    def run_with(self, password, breach_status=Status.PASS):
+        breach = Check("Breach", breach_status, "faked")
         output = io.StringIO()
         with mock.patch.object(cli, "read_password", return_value=password):
-            with contextlib.redirect_stdout(output):
-                code = cli.main([])
+            with mock.patch.object(cli, "check_breach", return_value=breach) as fake:
+                with contextlib.redirect_stdout(output):
+                    code = cli.main([])
         self.assertNotIn(password, output.getvalue())
-        return code
+        return code, fake
 
-    def test_short_password_fails(self):
-        self.assertEqual(self.run_with("Zq7!made"), 1)
+    def test_short_password_fails_without_a_network_call(self):
+        code, fake = self.run_with("Zq7!made")
+        self.assertEqual(code, 1)
+        fake.assert_not_called()
 
-    def test_long_password_is_incomplete_for_now(self):
-        self.assertEqual(self.run_with("made up example phrase"), 3)
+    def test_all_checks_passed(self):
+        self.assertEqual(self.run_with("made up example phrase")[0], 0)
+
+    def test_breached_password_fails(self):
+        result = self.run_with("made up example phrase", Status.FAIL)
+        self.assertEqual(result[0], 1)
+
+    def test_unreachable_service_is_incomplete(self):
+        result = self.run_with("made up example phrase", Status.NOT_CHECKED)
+        self.assertEqual(result[0], 3)

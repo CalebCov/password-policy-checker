@@ -4,6 +4,7 @@ import argparse
 import sys
 
 from pwcheck.blocklist import check_blocklist
+from pwcheck.breach import check_breach
 from pwcheck.entry import EntryError, read_password
 from pwcheck.report import Check, Status, format_report, overall
 from pwcheck.rules import check_length
@@ -40,12 +41,17 @@ def build_parser() -> SafeParser:
 
 
 def run_checks(password: str, mfa: bool, service: str, username: str) -> list[Check]:
-    return [
+    checks = [
         check_length(password, mfa),
         check_blocklist(password, service, username),
-        # Listed as not checked so the tool cannot report a pass too early.
-        Check("Breach", Status.NOT_CHECKED, "not built yet."),
     ]
+    # A password that already failed needs no network request.
+    if overall(checks) == "fail":
+        skipped = "skipped, because the password already failed."
+        checks.append(Check("Breach", Status.NOT_CHECKED, skipped))
+    else:
+        checks.append(check_breach(password))
+    return checks
 
 
 def main(argv: list[str] | None = None) -> int:
